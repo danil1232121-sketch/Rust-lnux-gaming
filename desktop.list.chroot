@@ -1,0 +1,35 @@
+# Lightweight desktop
+xfce4
+xfce4-terminal
+lightdm
+lightdm-gtk-greeter
+network-manager
+network-manager-gnome
+
+# X11 and graphics for older Radeon hardware
+xserver-xorg
+xserver-xorg-video-radeon
+mesa-utils
+mesa-vulkan-drivers
+firmware-linux-free
+firmware-amd-graphics
+
+# Sound and Rust tools
+pipewire
+wireplumber
+alsa-utils
+rustc
+cargo
+
+# Classic games and compatibility tools
+dosbox
+wine
+winetricks
+
+# Basic utilities
+firefox-esr
+gparted
+sudo
+curl
+wget
+nano
