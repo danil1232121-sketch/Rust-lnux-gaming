@@ -1,5 +1,10 @@
 #!/bin/sh
 set -e
+# Debian 13 provides rsvg-convert, while live-build's syslinux stage calls rsvg.
+if command -v rsvg-convert >/dev/null 2>&1; then
+  ln -sf "$(command -v rsvg-convert)" /usr/bin/rsvg
+fi
+command -v rsvg >/dev/null 2>&1 || { echo 'ERROR: rsvg compatibility command is missing inside the live chroot' >&2; exit 127; }
 if command -v cargo >/dev/null 2>&1; then
   cd /usr/local/src/rustlinux-info
   cargo build --release --offline 2>/dev/null || cargo build --release
