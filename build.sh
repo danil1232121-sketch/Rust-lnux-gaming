@@ -9,7 +9,8 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc librsvg2-bin || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc syslinux-utils librsvg2-bin || fail 'Could not install build dependencies.'
+command -v isohybrid >/dev/null 2>&1 || fail 'syslinux-utils did not provide isohybrid.'
 
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
