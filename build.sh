@@ -10,7 +10,6 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
 apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc syslinux-utils librsvg2-bin || fail 'Could not install build dependencies.'
-command -v isohybrid >/dev/null 2>&1 || fail 'syslinux-utils did not provide isohybrid.'
 
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
@@ -71,7 +70,7 @@ PY
 
 
 lb clean --purge || true
-lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloaders 'grub-pc grub-efi' --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
+lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso --bootloader grub-pc --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
 # Run live-build in explicit phases so the compatibility command exists in the
 # target chroot before binary generation.
@@ -80,7 +79,6 @@ lb chroot
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
-[[ -x chroot/usr/bin/isohybrid ]] || fail 'syslinux-utils is missing inside the live chroot; add it to config/package-lists/rustlinux.list.chroot.'
 lb binary
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
