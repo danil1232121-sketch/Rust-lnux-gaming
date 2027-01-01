@@ -47,8 +47,44 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # Build a local ISOLINUX theme from dereferenced package files. The packaged
 # theme contains absolute symlinks which break when live-build copies it into
 # the chroot; local regular files avoid the host-path resolution failure.
-ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\\/isolinux\\.bin$/ { print; exit }')"
-VESAMENU="$(dpkg -L syslinux-common | awk '/\\/vesamenu\\.c32$/ { print; exit }')"
+ISOLINUX_BIN="$(dpkg -L isolinux | grep -m1 '/isolinux.bin
+[[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
+[[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
+THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
+[[ -d "$THEME_SOURCE" ]] || fail "live-build ISOLINUX theme is missing: $THEME_SOURCE"
+mkdir -p config/bootloaders/isolinux
+cp -aL "$THEME_SOURCE/." config/bootloaders/isolinux/
+cp -L "$ISOLINUX_BIN" config/bootloaders/isolinux/isolinux.bin
+cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
+[[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
+[[ -s config/bootloaders/isolinux/vesamenu.c32 ]] || fail 'ISOLINUX menu module is empty.'
+lb build
+ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+[[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
+mkdir -p "$ROOT/dist"
+cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
+(cd "$ROOT/dist" && sha256sum RustLinux-E625-amd64.iso > SHA256SUMS.txt && zip -9 -j RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt)
+printf 'SUCCESS: %s\n' "$ROOT/dist/RustLinux-E625-amd64.zip"
+ || true)"
+VESAMENU="$(dpkg -L syslinux-common | grep -m1 '/vesamenu.c32
+[[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
+[[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
+THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
+[[ -d "$THEME_SOURCE" ]] || fail "live-build ISOLINUX theme is missing: $THEME_SOURCE"
+mkdir -p config/bootloaders/isolinux
+cp -aL "$THEME_SOURCE/." config/bootloaders/isolinux/
+cp -L "$ISOLINUX_BIN" config/bootloaders/isolinux/isolinux.bin
+cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
+[[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
+[[ -s config/bootloaders/isolinux/vesamenu.c32 ]] || fail 'ISOLINUX menu module is empty.'
+lb build
+ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+[[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
+mkdir -p "$ROOT/dist"
+cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
+(cd "$ROOT/dist" && sha256sum RustLinux-E625-amd64.iso > SHA256SUMS.txt && zip -9 -j RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt)
+printf 'SUCCESS: %s\n' "$ROOT/dist/RustLinux-E625-amd64.zip"
+ || true)"
 [[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
 [[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
 THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
