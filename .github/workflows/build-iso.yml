@@ -1,0 +1,54 @@
+name: Build RustLinux E625 ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - '**'
+      - '.github/workflows/build-iso.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc || true
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso \
+            dosfstools mtools rsync curl ca-certificates build-essential \
+            cargo rustc zip
+
+      - name: Build Debian 13 live ISO
+        run: sudo ./build.sh
+
+      - name: Verify ISO and checksum
+        run: |
+          test -s dist/RustLinux-E625-amd64.iso
+          test -s dist/RustLinux-E625-amd64.zip
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          unzip -t dist/RustLinux-E625-amd64.zip
+
+      - name: Upload ISO and ZIP artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RustLinux-E625-amd64
+          path: |
+            dist/RustLinux-E625-amd64.iso
+            dist/RustLinux-E625-amd64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
