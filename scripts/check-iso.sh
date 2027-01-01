@@ -27,7 +27,7 @@ find_iso_path() {
     fail "Could not inspect ISO for $name."
   }
   printf '%s\n' "$output"
-  printf '%s\n' "$output" | grep -Eq "/$name$" || fail "Required live-boot file is missing: $name"
+  printf '%s\n' "$output" | grep -Fq "/$name" || fail "Required live-boot file is missing: $name"
 }
 
 printf '%s\n' '=== Live system payload ==='
