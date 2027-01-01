@@ -1,5 +1,4 @@
 name: Build RustLinux E625 ISO
-# Rebuild with isohybrid utility installed for hybrid ISO generation.
 
 on:
   workflow_dispatch:
@@ -34,6 +33,9 @@ jobs:
 
       - name: Build Debian 13 live ISO
         run: sudo bash ./build.sh
+
+      - name: Verify ISO boot structure
+        run: bash ./scripts/check-iso.sh dist/RustLinux-E625-amd64.iso
 
       - name: Verify ISO and checksum
         run: |
