@@ -1,5 +1,5 @@
 name: Build RustLinux E625 ISO
-# Trigger rebuild after the rsvg-convert compatibility fix.
+# Rebuild with the latest isolinux output-directory fix.
 
 on:
   workflow_dispatch:
