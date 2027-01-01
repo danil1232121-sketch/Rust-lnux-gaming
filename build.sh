@@ -11,24 +11,35 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
 apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip || fail 'Could not install build dependencies.'
 # Debian live-build in Ubuntu's archive looks for Contents at the suite root,
-# but Debian publishes it under the component directory (main/).
+# but Debian publishes it under the component directory (main/). Patch the
+# implementation script, not the thin /usr/lib/live/build wrapper.
 python3 - <<'PY'
 from pathlib import Path
-p = Path("/usr/lib/live/build/lb_chroot_linux-image")
-if not p.is_file():
-    raise SystemExit(f"live-build helper not found: {p}")
-s = p.read_text()
+roots = (Path("/usr/share/live/build"), Path("/usr/lib/live/build"))
+patterns = (
+    "/dists/${LB_PARENT_DISTRIBUTION}/Contents-",
+    "/dists/${LB_DISTRIBUTION}/Contents-",
+)
 changed = 0
-for suite in ("LB_PARENT_DISTRIBUTION", "LB_DISTRIBUTION"):
-    old = f"/dists/\u0024{{{suite}}}/Contents-"
-    new = f"/dists/\u0024{{{suite}}}/main/Contents-"
-    if old in s:
-        s = s.replace(old, new)
-        changed += 1
+for root in roots:
+    if not root.exists():
+        continue
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        try:
+            s = p.read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        original = s
+        for pattern in patterns:
+            s = s.replace(pattern, pattern.replace("/Contents-", "/main/Contents-"))
+        if s != original:
+            p.write_text(s)
+            changed += 1
 if changed == 0:
-    raise SystemExit("Could not find expected Contents URL patterns; refusing an unsafe patch")
-p.write_text(s)
-print(f"Patched {changed} live-build Contents URL pattern(s)")
+    raise SystemExit("Could not locate live-build Contents URL implementation; refusing to continue")
+print(f"Patched {changed} live-build implementation file(s)")
 PY
 lb clean --purge || true
 # Debian 13 (trixie) uses the trixie-security suite, not the obsolete trixie/updates path.
