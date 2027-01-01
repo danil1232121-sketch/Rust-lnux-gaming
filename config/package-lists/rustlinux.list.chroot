@@ -1,9 +1,6 @@
 live-boot
 live-config
 live-config-systemd
-# Legacy BIOS boot files required by live-build on Debian 13.
-isolinux
-syslinux-common
 linux-image-amd64
 systemd-sysv
 lxde
