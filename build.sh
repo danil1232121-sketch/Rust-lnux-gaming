@@ -94,6 +94,10 @@ lb chroot
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
+# live-build's syslinux stage redirects bootlogo before ensuring its parent exists.
+# Create the output directory explicitly so the shell redirection cannot fail.
+mkdir -p binary/isolinux
+[[ -d binary/isolinux ]] || fail 'Could not create binary/isolinux for the syslinux stage.'
 lb binary
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
