@@ -52,7 +52,9 @@ VESAMENU="$(dpkg -L syslinux-common | grep -m1 'vesamenu.c32' || true)"
 THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
 [[ -d "$THEME_SOURCE" ]] || fail "live-build ISOLINUX theme is missing: $THEME_SOURCE"
 mkdir -p config/bootloaders/isolinux
-cp -aL "$THEME_SOURCE/." config/bootloaders/isolinux/
+cp -a "$THEME_SOURCE/." config/bootloaders/isolinux/
+# Replace theme symlinks with real files from the installed packages.
+rm -f config/bootloaders/isolinux/isolinux.bin config/bootloaders/isolinux/vesamenu.c32
 cp -L "$ISOLINUX_BIN" config/bootloaders/isolinux/isolinux.bin
 cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
 [[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
