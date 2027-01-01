@@ -1,0 +1,8 @@
+# Classic games and optional Windows compatibility layer.
+dosbox
+scummvm
+wine
+winetricks
+gamemode
+mangohud
+vulkan-tools
