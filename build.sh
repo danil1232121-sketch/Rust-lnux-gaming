@@ -76,20 +76,26 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # target chroot before binary generation.
 lb bootstrap
 lb chroot
-# Debian 13 packages expose ISOLINUX assets through symlinks. Resolve
-# them before staging: live-build's legacy hook expects real files under
-# /root/isolinux, including inside the target chroot.
-mkdir -p /root/isolinux "$ROOT/chroot/root/isolinux"
+# Provide a complete local ISOLINUX theme to live-build. Its binary
+# stage populates chroot/root/isolinux from config/bootloaders; manually
+# writing /root/isolinux or chroot/root/isolinux before lb binary is lost
+# when live-build prepares that stage.
+THEME="$ROOT/config/bootloaders/isolinux"
+mkdir -p "$THEME"
+[[ -d /usr/share/live/build/bootloaders/isolinux ]] || fail 'live-build ISOLINUX templates are missing.'
+cp -aL /usr/share/live/build/bootloaders/isolinux/. "$THEME/"
 for f in isolinux.bin vesamenu.c32; do
-  src="$(find /usr/lib /usr/share/live/build/bootloaders -name "$f" -print -quit 2>/dev/null)"
-  [[ -n "$src" && -e "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
-  src="$(readlink -f "$src")"
-  [[ -s "$src" ]] || fail "ISOLINUX boot file is broken or empty: $f"
-  install -m 0644 "$src" "/root/isolinux/$f"
-  install -m 0644 "$src" "$ROOT/chroot/root/isolinux/$f"
-done
-for f in isolinux.bin vesamenu.c32; do
-  [[ -s "/root/isolinux/$f" && -s "$ROOT/chroot/root/isolinux/$f" ]] || fail "ISOLINUX staging failed: $f"
+  case "$f" in
+    isolinux.bin) candidates=(/usr/lib/ISOLINUX/isolinux.bin /usr/share/live/build/bootloaders/isolinux/isolinux.bin) ;;
+    vesamenu.c32) candidates=(/usr/lib/syslinux/modules/bios/vesamenu.c32 /usr/share/live/build/bootloaders/isolinux/vesamenu.c32) ;;
+  esac
+  src=""
+  for candidate in "${candidates[@]}"; do
+    if [[ -e "$candidate" ]]; then src="$(readlink -f "$candidate")"; break; fi
+  done
+  [[ -n "$src" && -s "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
+  install -m 0644 "$src" "$THEME/$f"
+  [[ -s "$THEME/$f" && ! -L "$THEME/$f" ]] || fail "ISOLINUX theme file is not a regular file: $f"
 done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
