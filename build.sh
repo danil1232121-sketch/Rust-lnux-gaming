@@ -54,6 +54,36 @@ VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ { print; exit }')"
 [[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
 ln -sfn "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
 ln -sfn "$VESAMENU" /root/isolinux/vesamenu.c32
+# live-build may recreate /root during its binary stage, so do not rely on
+# temporary symlinks. Resolve the package-owned files at the exact copy site.
+python3 - <<'PY'
+from pathlib import Path
+roots = (Path("/usr/share/live/build"), Path("/usr/lib/live/build"))
+replacements = {
+    "/root/isolinux/isolinux.bin": "$(dpkg-query -L isolinux | awk '/\\/isolinux\\.bin$/ { print; exit }')",
+    "/root/isolinux/vesamenu.c32": "$(dpkg-query -L syslinux-common | awk '/\\/vesamenu\\.c32$/ { print; exit }')",
+}
+changed = 0
+for root in roots:
+    if not root.exists():
+        continue
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        try:
+            s = p.read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        original = s
+        for old, new in replacements.items():
+            s = s.replace(old, new)
+        if s != original:
+            p.write_text(s)
+            changed += 1
+if changed == 0:
+    raise SystemExit("Could not patch live-build syslinux copy paths")
+print(f"Patched {changed} live-build syslinux helper file(s)")
+PY
 lb build
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
