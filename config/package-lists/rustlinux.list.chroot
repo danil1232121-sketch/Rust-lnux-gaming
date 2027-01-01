@@ -41,3 +41,4 @@ rustc
 cargo
 pciutils
 zram-tools
+librsvg2-bin
