@@ -1,5 +1,5 @@
 name: Build RustLinux E625 ISO
-# Rebuild with the latest isolinux output-directory fix.
+# Rebuild with the syslinux bootlogo redirection fix (runtime helper patch).
 
 on:
   workflow_dispatch:
