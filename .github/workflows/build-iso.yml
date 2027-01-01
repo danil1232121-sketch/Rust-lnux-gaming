@@ -32,7 +32,7 @@ jobs:
             cargo rustc zip
 
       - name: Build Debian 13 live ISO
-        run: sudo ./build.sh
+        run: sudo bash ./build.sh
 
       - name: Verify ISO and checksum
         run: |
