@@ -76,16 +76,20 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # target chroot before binary generation.
 lb bootstrap
 lb chroot
-# Debian 13's live-build syslinux hook expects the legacy /root/isolinux
-# directory. Install the boot-file packages on the runner (whose APT sources
-# are already configured), then copy the files into the target chroot. Do not
-# run apt-get inside the chroot: live-build rewrites its mirror to cdn.debian.net,
-# which may be unreachable from the runner and causes exit code 100.
-mkdir -p "$ROOT/chroot/root/isolinux"
+# Debian 13 live-build invokes its syslinux package hook on the build
+# host. That hook reads the legacy absolute path /root/isolinux (not the
+# target chroot), so stage both required files there before lb binary.
+# Package dependencies are installed above on the host; no network access is
+# needed inside the chroot.
+mkdir -p /root/isolinux "$ROOT/chroot/root/isolinux"
 for f in isolinux.bin vesamenu.c32; do
   src="$(find /usr/lib -type f -name "$f" -print -quit)"
   [[ -n "$src" && -s "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
+  install -m 0644 "$src" "/root/isolinux/$f"
   install -m 0644 "$src" "$ROOT/chroot/root/isolinux/$f"
+done
+for f in isolinux.bin vesamenu.c32; do
+  [[ -s "/root/isolinux/$f" ]] || fail "live-build host boot file is missing: /root/isolinux/$f"
 done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
