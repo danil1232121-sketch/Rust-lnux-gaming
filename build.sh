@@ -72,7 +72,14 @@ cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
 [[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
 [[ -s config/bootloaders/isolinux/vesamenu.c32 ]] || fail 'ISOLINUX menu module is empty.'
 
-lb build
+# Run live-build in explicit phases so the compatibility command exists in the
+# target chroot before the binary/syslinux stage invokes it.
+lb bootstrap
+lb chroot
+[[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
+ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
+[[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
+lb binary
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
 mkdir -p "$ROOT/dist"
