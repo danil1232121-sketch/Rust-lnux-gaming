@@ -44,9 +44,13 @@ PY
 lb clean --purge || true
 # Debian 13 (trixie) uses the trixie-security suite, not the obsolete trixie/updates path.
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
-# Use a local, fully dereferenced ISOLINUX theme. Ubuntu's live-build
-# theme files are symlinks; preserving them makes the chroot resolve host-only
-# absolute paths such as /root/isolinux/isolinux.bin and the build fails.
+# Build a local ISOLINUX theme from dereferenced package files. The packaged
+# theme contains absolute symlinks which break when live-build copies it into
+# the chroot; local regular files avoid the host-path resolution failure.
+ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\\/isolinux\\.bin$/ { print; exit }')"
+VESAMENU="$(dpkg -L syslinux-common | awk '/\\/vesamenu\\.c32$/ { print; exit }')"
+[[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
+[[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
 THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
 [[ -d "$THEME_SOURCE" ]] || fail "live-build ISOLINUX theme is missing: $THEME_SOURCE"
 mkdir -p config/bootloaders/isolinux
@@ -55,44 +59,6 @@ cp -L "$ISOLINUX_BIN" config/bootloaders/isolinux/isolinux.bin
 cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
 [[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
 [[ -s config/bootloaders/isolinux/vesamenu.c32 ]] || fail 'ISOLINUX menu module is empty.'
-lb build (the chroot hook cannot fix this host-side copy operation).
-mkdir -p /root/isolinux
-ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ { print; exit }')"
-VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ { print; exit }')"
-[[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
-[[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
-ln -sfn "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
-ln -sfn "$VESAMENU" /root/isolinux/vesamenu.c32
-# live-build may recreate /root during its binary stage, so do not rely on
-# temporary symlinks. Resolve the package-owned files at the exact copy site.
-python3 - <<'PY'
-from pathlib import Path
-roots = (Path("/usr/share/live/build"), Path("/usr/lib/live/build"))
-replacements = {
-    "/root/isolinux/isolinux.bin": "$(dpkg-query -L isolinux | awk '/\\/isolinux\\.bin$/ { print; exit }')",
-    "/root/isolinux/vesamenu.c32": "$(dpkg-query -L syslinux-common | awk '/\\/vesamenu\\.c32$/ { print; exit }')",
-}
-changed = 0
-for root in roots:
-    if not root.exists():
-        continue
-    for p in root.rglob("*"):
-        if not p.is_file():
-            continue
-        try:
-            s = p.read_text()
-        except (UnicodeDecodeError, OSError):
-            continue
-        original = s
-        for old, new in replacements.items():
-            s = s.replace(old, new)
-        if s != original:
-            p.write_text(s)
-            changed += 1
-if changed == 0:
-    raise SystemExit("Could not patch live-build syslinux copy paths")
-print(f"Patched {changed} live-build syslinux helper file(s)")
-PY
 lb build
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
