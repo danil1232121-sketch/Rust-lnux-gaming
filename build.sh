@@ -9,7 +9,13 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip isolinux syslinux-common || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip isolinux syslinux-common librsvg2-bin || fail 'Could not install build dependencies.'
+
+# live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
+RSVG_CONVERT="$(command -v rsvg-convert || true)"
+[[ -n "$RSVG_CONVERT" && -x "$RSVG_CONVERT" ]] || fail 'librsvg2-bin did not provide rsvg-convert.'
+ln -sf "$RSVG_CONVERT" /usr/local/bin/rsvg
+command -v rsvg >/dev/null 2>&1 || fail 'Could not create the rsvg compatibility command.'
 
 # Debian publishes Contents files below the component directory.
 python3 - <<'PY'
