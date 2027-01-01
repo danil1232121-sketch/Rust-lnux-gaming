@@ -14,8 +14,14 @@ apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtoo
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
 [[ -n "$RSVG_CONVERT" && -x "$RSVG_CONVERT" ]] || fail 'librsvg2-bin did not provide rsvg-convert.'
+# live-build invokes rsvg through a restricted PATH that includes /usr/bin, not /usr/local/bin.
+ln -sf "$RSVG_CONVERT" /usr/bin/rsvg
 ln -sf "$RSVG_CONVERT" /usr/local/bin/rsvg
+[[ -x /usr/bin/rsvg ]] || fail 'Could not create /usr/bin/rsvg compatibility command.'
+PATH="/usr/bin:/bin:$PATH"
+export PATH
 command -v rsvg >/dev/null 2>&1 || fail 'Could not create the rsvg compatibility command.'
+rsvg --version
 
 # Debian publishes Contents files below the component directory.
 python3 - <<'PY'
