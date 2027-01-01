@@ -9,7 +9,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc syslinux-utils isolinux librsvg2-bin || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc syslinux-utils syslinux-common isolinux librsvg2-bin || fail 'Could not install build dependencies.'
 
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
@@ -77,15 +77,15 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 lb bootstrap
 lb chroot
 # Debian 13's live-build syslinux hook expects the legacy /root/isolinux
-# directory, while the isolinux package installs files under /usr/lib/ISOLINUX.
-# Install the package in the chroot and expose the expected compatibility path.
-chroot "$ROOT/chroot" apt-get update
-chroot "$ROOT/chroot" apt-get install -y isolinux syslinux-common
+# directory. Install the boot-file packages on the runner (whose APT sources
+# are already configured), then copy the files into the target chroot. Do not
+# run apt-get inside the chroot: live-build rewrites its mirror to cdn.debian.net,
+# which may be unreachable from the runner and causes exit code 100.
 mkdir -p "$ROOT/chroot/root/isolinux"
 for f in isolinux.bin vesamenu.c32; do
-  src="$(find "$ROOT/chroot/usr/lib" -type f -name "$f" -print -quit)"
-  [[ -n "$src" && -s "$src" ]] || fail "Missing ISOLINUX boot file: $f"
-  cp "$src" "$ROOT/chroot/root/isolinux/$f"
+  src="$(find /usr/lib -type f -name "$f" -print -quit)"
+  [[ -n "$src" && -s "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
+  install -m 0644 "$src" "$ROOT/chroot/root/isolinux/$f"
 done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
