@@ -23,15 +23,23 @@ export PATH
 command -v rsvg >/dev/null 2>&1 || fail 'Could not create the rsvg compatibility command.'
 rsvg --version
 
-# Debian publishes Contents files below the component directory.
+# Patch Debian/Ubuntu live-build's legacy rsvg invocation.  The old command
+# passes splash.png as a second input; modern rsvg-convert requires -o output.
 python3 - <<'PY'
 from pathlib import Path
 roots = (Path("/usr/share/live/build"), Path("/usr/lib/live/build"))
-patterns = (
+contents_patterns = (
     "/dists/${LB_PARENT_DISTRIBUTION}/Contents-",
     "/dists/${LB_DISTRIBUTION}/Contents-",
 )
-changed = 0
+rsvg_patterns = {
+    'rsvg --format png --height 480 --width 640 splash.svg splash.png':
+    'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
+    'rsvg --format png --height 480 --width 640 "${_TARGET}/splash.svg" "${_TARGET}/splash.png"':
+    'rsvg-convert --format png --height 480 --width 640 "${_TARGET}/splash.svg" -o "${_TARGET}/splash.png"',
+}
+contents_changed = 0
+rsvg_changed = 0
 for root in roots:
     if not root.exists():
         continue
@@ -43,14 +51,21 @@ for root in roots:
         except (UnicodeDecodeError, OSError):
             continue
         original = s
-        for pattern in patterns:
+        for pattern in contents_patterns:
             s = s.replace(pattern, pattern.replace("/Contents-", "/main/Contents-"))
         if s != original:
+            contents_changed += 1
+        for before, after in rsvg_patterns.items():
+            if before in s:
+                s = s.replace(before, after)
+                rsvg_changed += 1
+        if s != original:
             p.write_text(s)
-            changed += 1
-if changed == 0:
+if contents_changed == 0:
     raise SystemExit("Could not locate live-build Contents URL implementation; refusing to continue")
-print(f"Patched {changed} live-build implementation file(s)")
+if rsvg_changed == 0:
+    raise SystemExit("Could not patch legacy rsvg invocation in live-build; refusing to continue")
+print(f"Patched {contents_changed} Contents URL file(s) and {rsvg_changed} legacy rsvg command(s)")
 PY
 
 lb clean --purge || true
