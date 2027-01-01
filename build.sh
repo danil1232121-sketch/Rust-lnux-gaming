@@ -68,6 +68,26 @@ if rsvg_changed == 0:
 print(f"Patched {contents_changed} Contents URL file(s) and {rsvg_changed} legacy rsvg command(s)")
 PY
 
+
+# Debian 13 live-build opens binary/isolinux/bootlogo from inside its
+# syslinux helper. Create the parent at the exact point of redirection,
+# using the helper's current working directory (not the caller's directory).
+python3 - <<'PY'
+from pathlib import Path
+p = Path("/usr/lib/live/build/lb_binary_syslinux")
+if not p.is_file():
+    raise SystemExit(f"live-build syslinux helper not found: {p}")
+lines = p.read_text().splitlines()
+hits = [i for i, line in enumerate(lines) if "bootlogo" in line and ">" in line]
+if not hits:
+    raise SystemExit("Could not locate bootlogo output redirection in lb_binary_syslinux")
+for i in reversed(hits):
+    if i == 0 or "mkdir -p binary/isolinux" not in lines[i-1]:
+        lines.insert(i, 'mkdir -p binary/isolinux')
+p.write_text("\\n".join(lines) + "\\n")
+print(f"Patched {len(hits)} bootlogo redirection(s) in {p}")
+PY
+
 lb clean --purge || true
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
