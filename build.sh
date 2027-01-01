@@ -76,6 +76,17 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # target chroot before binary generation.
 lb bootstrap
 lb chroot
+# Debian 13's live-build syslinux hook expects the legacy /root/isolinux
+# directory, while the isolinux package installs files under /usr/lib/ISOLINUX.
+# Install the package in the chroot and expose the expected compatibility path.
+chroot "$ROOT/chroot" apt-get update
+chroot "$ROOT/chroot" apt-get install -y isolinux syslinux-common
+mkdir -p "$ROOT/chroot/root/isolinux"
+for f in isolinux.bin vesamenu.c32; do
+  src="$(find "$ROOT/chroot/usr/lib" -type f -name "$f" -print -quit)"
+  [[ -n "$src" && -s "$src" ]] || fail "Missing ISOLINUX boot file: $f"
+  cp "$src" "$ROOT/chroot/root/isolinux/$f"
+done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
