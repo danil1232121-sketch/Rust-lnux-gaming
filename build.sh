@@ -84,7 +84,7 @@ if not hits:
 for i in reversed(hits):
     if i == 0 or "mkdir -p binary/isolinux" not in lines[i-1]:
         lines.insert(i, 'mkdir -p binary/isolinux')
-p.write_text("\\n".join(lines) + "\\n")
+p.write_text("\n".join(lines) + "\n")
 print(f"Patched {len(hits)} bootlogo redirection(s) in {p}")
 PY
 
