@@ -1,5 +1,5 @@
 name: Build RustLinux E625 ISO
-# Rebuild using GRUB after Debian 13 syslinux bootlogo failure.
+# Rebuild with isohybrid utility installed for hybrid ISO generation.
 
 on:
   workflow_dispatch:
