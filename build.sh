@@ -44,9 +44,18 @@ PY
 lb clean --purge || true
 # Debian 13 (trixie) uses the trixie-security suite, not the obsolete trixie/updates path.
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
-# live-build's binary_syslinux helper expects BIOS files under /root/isolinux,
-# while Debian/Ubuntu packages install them under /usr/lib. Prepare the host path
-# before lb build (the chroot hook cannot fix this host-side copy operation).
+# Use a local, fully dereferenced ISOLINUX theme. Ubuntu's live-build
+# theme files are symlinks; preserving them makes the chroot resolve host-only
+# absolute paths such as /root/isolinux/isolinux.bin and the build fails.
+THEME_SOURCE="/usr/share/live/build/bootloaders/isolinux"
+[[ -d "$THEME_SOURCE" ]] || fail "live-build ISOLINUX theme is missing: $THEME_SOURCE"
+mkdir -p config/bootloaders/isolinux
+cp -aL "$THEME_SOURCE/." config/bootloaders/isolinux/
+cp -L "$ISOLINUX_BIN" config/bootloaders/isolinux/isolinux.bin
+cp -L "$VESAMENU" config/bootloaders/isolinux/vesamenu.c32
+[[ -s config/bootloaders/isolinux/isolinux.bin ]] || fail 'ISOLINUX boot sector file is empty.'
+[[ -s config/bootloaders/isolinux/vesamenu.c32 ]] || fail 'ISOLINUX menu module is empty.'
+lb build (the chroot hook cannot fix this host-side copy operation).
 mkdir -p /root/isolinux
 ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ { print; exit }')"
 VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ { print; exit }')"
