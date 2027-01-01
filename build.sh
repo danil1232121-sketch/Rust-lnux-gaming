@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
-fail() { printf 'ERROR: %s\\n' "$*" >&2; exit 1; }
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ "$(dpkg --print-architecture 2>/dev/null || true)" == amd64 ]] || fail 'Build must run on Debian/Ubuntu amd64.'
 [[ $EUID -eq 0 ]] || fail 'Run with sudo: sudo ./build.sh'
 [[ -f config/package-lists/rustlinux.list.chroot ]] || fail 'Run this script from the complete RustLinux project.'
@@ -64,4 +64,4 @@ ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 mkdir -p "$ROOT/dist"
 cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
 (cd "$ROOT/dist" && sha256sum RustLinux-E625-amd64.iso > SHA256SUMS.txt && zip -9 -j RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt)
-printf 'SUCCESS: %s\\n' "$ROOT/dist/RustLinux-E625-amd64.zip"
+printf 'SUCCESS: %s\n' "$ROOT/dist/RustLinux-E625-amd64.zip"
