@@ -9,7 +9,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip grub-pc grub2-common grub-pc-bin librsvg2-bin || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip syslinux-utils syslinux-common isolinux librsvg2-bin || fail 'Could not install build dependencies.'
 
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
@@ -70,14 +70,27 @@ PY
 
 
 lb clean --purge || true
-lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader grub-pc --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
+lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
 # Run live-build in explicit phases so the compatibility command exists in the
 # target chroot before binary generation.
 lb bootstrap
 lb chroot
-# GRUB-PC supplies the BIOS boot path; avoid the legacy syslinux hook
-# that hard-codes /root/isolinux and fails on Debian 13 live-build.
+# Debian 13 packages expose ISOLINUX assets through symlinks. Resolve
+# them before staging: live-build's legacy hook expects real files under
+# /root/isolinux, including inside the target chroot.
+mkdir -p /root/isolinux "$ROOT/chroot/root/isolinux"
+for f in isolinux.bin vesamenu.c32; do
+  src="$(find /usr/lib /usr/share/live/build/bootloaders -name "$f" -print -quit 2>/dev/null)"
+  [[ -n "$src" && -e "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
+  src="$(readlink -f "$src")"
+  [[ -s "$src" ]] || fail "ISOLINUX boot file is broken or empty: $f"
+  install -m 0644 "$src" "/root/isolinux/$f"
+  install -m 0644 "$src" "$ROOT/chroot/root/isolinux/$f"
+done
+for f in isolinux.bin vesamenu.c32; do
+  [[ -s "/root/isolinux/$f" && -s "$ROOT/chroot/root/isolinux/$f" ]] || fail "ISOLINUX staging failed: $f"
+done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
