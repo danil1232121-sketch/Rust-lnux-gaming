@@ -1,5 +1,5 @@
 name: Build RustLinux E625 ISO
-# Rebuild after correcting helper newline preservation.
+# Rebuild using GRUB after Debian 13 syslinux bootlogo failure.
 
 on:
   workflow_dispatch:
