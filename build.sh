@@ -9,7 +9,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip isolinux syslinux-common || fail 'Could not install build dependencies.'
 # Debian live-build in Ubuntu's archive looks for Contents at the suite root,
 # but Debian publishes it under the component directory (main/). Patch the
 # implementation script, not the thin /usr/lib/live/build wrapper.
@@ -44,8 +44,16 @@ PY
 lb clean --purge || true
 # Debian 13 (trixie) uses the trixie-security suite, not the obsolete trixie/updates path.
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
-# Ensure the compatibility hook is executable even when created through the GitHub API.
-chmod 0755 "$ROOT/config/hooks/normal/0200-syslinux-compat.hook.chroot"
+# live-build's binary_syslinux helper expects BIOS files under /root/isolinux,
+# while Debian/Ubuntu packages install them under /usr/lib. Prepare the host path
+# before lb build (the chroot hook cannot fix this host-side copy operation).
+mkdir -p /root/isolinux
+ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ { print; exit }')"
+VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ { print; exit }')"
+[[ -n "$ISOLINUX_BIN" && -r "$ISOLINUX_BIN" ]] || fail 'isolinux package did not provide isolinux.bin.'
+[[ -n "$VESAMENU" && -r "$VESAMENU" ]] || fail 'syslinux-common package did not provide vesamenu.c32.'
+ln -sfn "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
+ln -sfn "$VESAMENU" /root/isolinux/vesamenu.c32
 lb build
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
