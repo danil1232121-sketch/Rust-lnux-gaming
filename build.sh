@@ -76,26 +76,23 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # target chroot before binary generation.
 lb bootstrap
 lb chroot
-# Provide a complete local ISOLINUX theme to live-build. Its binary
-# stage populates chroot/root/isolinux from config/bootloaders; manually
-# writing /root/isolinux or chroot/root/isolinux before lb binary is lost
-# when live-build prepares that stage.
-THEME="$ROOT/config/bootloaders/isolinux"
-mkdir -p "$THEME"
-[[ -d /usr/share/live/build/bootloaders/isolinux ]] || fail 'live-build ISOLINUX templates are missing.'
-cp -aL /usr/share/live/build/bootloaders/isolinux/. "$THEME/"
+# Debian live-build's binary hook copies these exact host template paths
+# into chroot/root/isolinux. Populate the source directory it actually reads;
+# config/bootloaders is not consulted by this legacy hook.
+BOOTDIR="/usr/share/live/build/bootloaders/isolinux"
+[[ -d "$BOOTDIR" ]] || fail 'live-build ISOLINUX template directory is missing.'
 for f in isolinux.bin vesamenu.c32; do
   case "$f" in
-    isolinux.bin) candidates=(/usr/lib/ISOLINUX/isolinux.bin /usr/share/live/build/bootloaders/isolinux/isolinux.bin) ;;
-    vesamenu.c32) candidates=(/usr/lib/syslinux/modules/bios/vesamenu.c32 /usr/share/live/build/bootloaders/isolinux/vesamenu.c32) ;;
+    isolinux.bin) candidates=(/usr/lib/ISOLINUX/isolinux.bin) ;;
+    vesamenu.c32) candidates=(/usr/lib/syslinux/modules/bios/vesamenu.c32) ;;
   esac
   src=""
   for candidate in "${candidates[@]}"; do
     if [[ -e "$candidate" ]]; then src="$(readlink -f "$candidate")"; break; fi
   done
   [[ -n "$src" && -s "$src" ]] || fail "Missing host ISOLINUX boot file: $f"
-  install -m 0644 "$src" "$THEME/$f"
-  [[ -s "$THEME/$f" && ! -L "$THEME/$f" ]] || fail "ISOLINUX theme file is not a regular file: $f"
+  install -m 0644 "$src" "$BOOTDIR/$f"
+  [[ -s "$BOOTDIR/$f" && ! -L "$BOOTDIR/$f" ]] || fail "ISOLINUX source file is not regular: $BOOTDIR/$f"
 done
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
