@@ -1,5 +1,5 @@
 name: Build RustLinux E625 ISO
-# Rebuild with the syslinux bootlogo redirection fix (runtime helper patch).
+# Rebuild after correcting helper newline preservation.
 
 on:
   workflow_dispatch:
