@@ -112,6 +112,41 @@ print(
 )
 PY
 
+# Ubuntu's live-build package does not ship Debian 13 (trixie) installer metadata.
+# Import the matching official Debian debian-cd data package, verify its digest,
+# and place only its Trixie metadata where live-build expects it.
+DEBIAN_CD_TMP="$(mktemp -d)"
+DEBIAN_CD_DEB="$DEBIAN_CD_TMP/debian-cd_3.2.2_all.deb"
+DEBIAN_CD_SHA256="95d7bd69692fe9a2f4c839ec70b0a5af107e46516b370dc7d72282df85d1fe23"
+if ! curl -fL --retry 3 --retry-delay 2 \
+  "https://deb.debian.org/debian/pool/main/d/debian-cd/debian-cd_3.2.2_all.deb" \
+  -o "$DEBIAN_CD_DEB"; then
+  rm -rf "$DEBIAN_CD_TMP"
+  fail 'Could not download official Debian Trixie installer metadata.'
+fi
+if ! printf '%s  %s\\n' "$DEBIAN_CD_SHA256" "$DEBIAN_CD_DEB" | sha256sum --check --status; then
+  rm -rf "$DEBIAN_CD_TMP"
+  fail 'Debian installer metadata checksum verification failed.'
+fi
+if ! dpkg-deb -x "$DEBIAN_CD_DEB" "$DEBIAN_CD_TMP/extracted"; then
+  rm -rf "$DEBIAN_CD_TMP"
+  fail 'Could not extract Debian installer metadata package.'
+fi
+DEBIAN_CD_SOURCE="$DEBIAN_CD_TMP/extracted/usr/share/debian-cd/data/trixie"
+DEBIAN_CD_TARGET="/usr/share/live/build/data/debian-cd/trixie"
+[[ -s "$DEBIAN_CD_SOURCE/amd64_netinst_udeb_include" ]] || {
+  rm -rf "$DEBIAN_CD_TMP"
+  fail 'Official Debian package is missing the Trixie amd64 installer include list.'
+}
+install -d "$(dirname "$DEBIAN_CD_TARGET")"
+cp -a "$DEBIAN_CD_SOURCE" "$DEBIAN_CD_TARGET"
+[[ -s "$DEBIAN_CD_TARGET/amd64_netinst_udeb_include" ]] || {
+  rm -rf "$DEBIAN_CD_TMP"
+  fail 'Could not install Trixie installer metadata for live-build.'
+}
+rm -rf "$DEBIAN_CD_TMP"
+printf 'Prepared verified Debian Trixie installer metadata for live-build.\\n'
+
 lb clean --purge || true
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
