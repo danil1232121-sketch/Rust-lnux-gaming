@@ -131,6 +131,13 @@ cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
 # live-boot where to locate the ISO and mount its live filesystem.
 cat > "$ROOT/dist/boot-from-hdd/grub.cfg" <<'GRUBCFG'
 menuentry 'Start RustLinux E625 Live from internal disk (no USB)' {
+    insmod part_msdos
+    insmod part_gpt
+    insmod ntfs
+    insmod fat
+    insmod ext2
+    insmod loopback
+    insmod iso9660
     search --no-floppy --file --set=root /RustLinux-E625-amd64.iso
     loopback loop /RustLinux-E625-amd64.iso
     linux (loop)/live/vmlinuz boot=live components findiso=/RustLinux-E625-amd64.iso username=user hostname=rustlinux quiet
