@@ -22,7 +22,8 @@ printf '%s\n' "$REPORT" | grep -Eiq 'BIOS' || fail 'No BIOS El Torito boot entry
 
 find_iso_path() {
   local name="$1" output
-  output="$(xorriso -indev "$ISO" -find / -name "$name" -print 2>&1)" || {
+  # xorriso's -find uses -exec actions; -print is not a supported action.
+  output="$(xorriso -indev "$ISO" -find / -name "$name" -exec lsdl 2>&1)" || {
     printf '%s\n' "$output" >&2
     fail "Could not inspect ISO for $name."
   }
