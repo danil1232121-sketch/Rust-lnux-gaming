@@ -83,7 +83,7 @@ for path in sorted(paths):
         text,
     )
     if grub_count == 0:
-        text, grub_count = re.subn(r'\blilo\s+grub\b', 'grub-pc grub-efi-amd64', text)
+        text, grub_count = re.subn(r'\blilo\s+grub\b', 'grub-pc', text)
     grub_refs_changed += grub_count
 
     text, kernel_count = re.subn(r'\blinux-image-2\.6-amd64\b', 'linux-image-amd64', text)
