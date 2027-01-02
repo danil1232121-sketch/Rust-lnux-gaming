@@ -75,6 +75,12 @@ lb config --mode debian --distribution trixie --security false --initsystem syst
 # Run live-build in explicit phases so the compatibility command exists in the
 # target chroot before binary generation.
 lb bootstrap
+# GitHub's contents API stores hook files as 0644; live-build only executes
+# executable chroot hooks. Set the required mode explicitly before lb chroot.
+HOOK="$ROOT/config/hooks/normal/0100-rustlinux-info.hook.chroot"
+[[ -f "$HOOK" ]] || fail 'RustLinux chroot hook is missing.'
+chmod 0755 "$HOOK"
+[[ -x "$HOOK" ]] || fail 'RustLinux chroot hook is not executable.'
 lb chroot
 # Debian live-build's binary hook copies these exact host template paths
 # into chroot/root/isolinux. Populate the source directory it actually reads;
