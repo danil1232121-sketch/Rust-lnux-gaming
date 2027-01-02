@@ -9,7 +9,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ -f config/hooks/normal/0100-rustlinux-info.hook.chroot ]] || fail 'Rust utility build hook is missing.'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update || fail 'apt-get update failed. Check internet access and APT repositories, then rerun.'
-apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip syslinux-utils syslinux-common isolinux librsvg2-bin || fail 'Could not install build dependencies.'
+apt-get install -y live-build debootstrap squashfs-tools xorriso dosfstools mtools rsync curl ca-certificates build-essential cargo rustc zip syslinux-utils syslinux-common isolinux librsvg2-bin cpio || fail 'Could not install build dependencies.'
 
 # live-build calls the legacy `rsvg` executable; Debian 13 ships rsvg-convert.
 RSVG_CONVERT="$(command -v rsvg-convert || true)"
@@ -94,6 +94,12 @@ for f in isolinux.bin vesamenu.c32; do
   install -m 0644 "$src" "$BOOTDIR/$f"
   [[ -s "$BOOTDIR/$f" && ! -L "$BOOTDIR/$f" ]] || fail "ISOLINUX source file is not regular: $BOOTDIR/$f"
 done
+# Debian-mode live-build still unconditionally extracts binary/isolinux/bootlogo,
+# but only Ubuntu mode creates it. Supply a valid empty newc archive: the
+# modern ISOLINUX menu does not use gfxboot assets.
+( cd "$(mktemp -d)" && printf '' | cpio -o -H newc --quiet > "$BOOTDIR/bootlogo" )
+[[ -s "$BOOTDIR/bootlogo" ]] || fail 'Could not create the required empty ISOLINUX bootlogo archive.'
+cpio -it < "$BOOTDIR/bootlogo" >/dev/null 2>&1 || fail 'Generated ISOLINUX bootlogo is not a valid cpio archive.'
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
