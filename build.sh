@@ -71,10 +71,10 @@ for path in sorted(paths):
     if text != original:
         contents_changed += 1
 
-    original = text
+    rsvg_before = text
     for before, after in rsvg_patterns.items():
         text = text.replace(before, after)
-    if text != original:
+    if text != rsvg_before:
         rsvg_changed += 1
 
     text, grub_count = re.subn(
