@@ -109,6 +109,18 @@ cpio -it < "$BOOTDIR/bootlogo" >/dev/null 2>&1 || fail 'Generated ISOLINUX bootl
 [[ -x chroot/usr/bin/rsvg-convert ]] || fail 'librsvg2-bin is missing from the target chroot.'
 ln -sf /usr/bin/rsvg-convert chroot/usr/bin/rsvg
 [[ -x chroot/usr/bin/rsvg ]] || fail 'Could not create rsvg inside the target chroot.'
+
+# Build the Rust diagnostic utility explicitly in the prepared target chroot.
+# Do not rely solely on live-build hook discovery, which can vary by live-build version.
+[[ -f chroot/usr/local/src/rustlinux-info/Cargo.toml ]] || fail 'RustLinux utility sources are missing from the target chroot.'
+chroot "$ROOT/chroot" /bin/sh -ec '
+  command -v cargo >/dev/null 2>&1 || { echo "ERROR: cargo is missing inside target chroot" >&2; exit 127; }
+  cd /usr/local/src/rustlinux-info
+  cargo build --release --offline
+  install -D -m 0755 target/release/rustlinux-info /usr/local/bin/rustlinux-info
+  test -x /usr/local/bin/rustlinux-info
+'
+[[ -x chroot/usr/local/bin/rustlinux-info ]] || fail 'RustLinux diagnostic utility was not installed into the target chroot.'
 lb binary
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
