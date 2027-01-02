@@ -37,6 +37,9 @@ jobs:
       - name: Verify ISO boot structure
         run: bash ./scripts/check-iso.sh dist/RustLinux-E625-amd64.iso
 
+      - name: Verify installed packages and Rust utility inside ISO
+        run: bash ./scripts/check-rootfs.sh dist/RustLinux-E625-amd64.iso
+
       - name: Verify ISO and checksum
         run: |
           test -s dist/RustLinux-E625-amd64.iso
