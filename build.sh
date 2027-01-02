@@ -41,14 +41,14 @@ for root in roots:
         paths.update(p for p in root.rglob("*") if p.is_file())
 
 contents_patterns = (
-    "/dists/\${LB_PARENT_DISTRIBUTION}/Contents-",
-    "/dists/\${LB_DISTRIBUTION}/Contents-",
+    "/dists/${LB_PARENT_DISTRIBUTION}/Contents-",
+    "/dists/${LB_DISTRIBUTION}/Contents-",
 )
 rsvg_patterns = {
     'rsvg --format png --height 480 --width 640 splash.svg splash.png':
     'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
-    'rsvg --format png --height 480 --width 640 "\${_TARGET}/splash.svg" "\${_TARGET}/splash.png"':
-    'rsvg-convert --format png --height 480 --width 640 "\${_TARGET}/splash.svg" -o "\${_TARGET}/splash.png"',
+    'rsvg --format png --height 480 --width 640 "${_TARGET}/splash.svg" "${_TARGET}/splash.png"':
+    'rsvg-convert --format png --height 480 --width 640 "${_TARGET}/splash.svg" -o "${_TARGET}/splash.png"',
 }
 
 contents_changed = 0
