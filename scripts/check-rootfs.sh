@@ -6,6 +6,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
 command -v unsquashfs >/dev/null 2>&1 || fail 'unsquashfs is required (install squashfs-tools).'
+command -v xorriso >/dev/null 2>&1 || fail 'xorriso is required to extract the live filesystem from the ISO.'
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -43,7 +44,7 @@ for package in "${required[@]}"; do
 done
 
 printf '%s\n' '=== RustLinux diagnostic utility ==='
-FILES="$(unsquashfs -ll "$ISO" 2>/dev/null)" || fail 'Could not list live filesystem contents.'
+FILES="$(unsquashfs -ll "$ROOTFS" 2>/dev/null)" || fail 'Could not list extracted live filesystem contents.'
 printf '%s\n' "$FILES" | grep -Fq 'usr/local/bin/rustlinux-info' || fail 'rustlinux-info executable is missing from the ISO.'
 printf '%s\n' 'OK: /usr/local/bin/rustlinux-info'
 printf '%s\n' 'Live filesystem checks passed.'
