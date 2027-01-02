@@ -148,7 +148,7 @@ rm -rf "$DEBIAN_CD_TMP"
 printf 'Prepared verified Debian Trixie installer metadata for live-build.\n'
 
 lb clean --purge || true
-lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
+lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --win32-loader false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
 # Run live-build in explicit phases so the compatibility command exists in the
 # target chroot before binary generation.
