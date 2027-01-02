@@ -10,9 +10,17 @@ command -v xorriso >/dev/null 2>&1 || fail 'xorriso is required to extract the l
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+ROOTFS="$tmp/filesystem.squashfs"
+
+printf '%s\n' '=== Extracting live filesystem from ISO ==='
+if ! xorriso -osirrox on -indev "$ISO" -extract /live/filesystem.squashfs "$ROOTFS" >"$tmp/xorriso.log" 2>&1; then
+  cat "$tmp/xorriso.log" >&2
+  fail 'Could not extract /live/filesystem.squashfs from the ISO.'
+fi
+[[ -s "$ROOTFS" ]] || fail 'Extracted filesystem.squashfs is missing or empty.'
 
 printf '%s\n' '=== Inspecting installed packages inside live filesystem ==='
-unsquashfs -cat "$ISO" /var/lib/dpkg/status > "$tmp/status" || fail 'Could not read dpkg status from filesystem.squashfs.'
+unsquashfs -cat "$ROOTFS" /var/lib/dpkg/status > "$tmp/status" || fail 'Could not read /var/lib/dpkg/status from the extracted live filesystem.'
 
 required=(
   live-boot
