@@ -27,61 +27,90 @@ rsvg --version
 # passes splash.png as a second input; modern rsvg-convert requires -o output.
 python3 - <<'PY'
 from pathlib import Path
+import re
+import subprocess
+
+listed = subprocess.run(
+    ["dpkg-query", "-L", "live-build"],
+    check=True, capture_output=True, text=True
+).stdout.splitlines()
 roots = (Path("/usr/share/live/build"), Path("/usr/lib/live/build"))
+paths = {Path(p) for p in listed if p}
+for root in roots:
+    if root.exists():
+        paths.update(p for p in root.rglob("*") if p.is_file())
+
 contents_patterns = (
-    "/dists/${LB_PARENT_DISTRIBUTION}/Contents-",
-    "/dists/${LB_DISTRIBUTION}/Contents-",
+    "/dists/\${LB_PARENT_DISTRIBUTION}/Contents-",
+    "/dists/\${LB_DISTRIBUTION}/Contents-",
 )
-# Older Ubuntu live-build releases still contain Debian 2.6-era installer
-# package names. Debian 13 provides grub-pc / grub-efi-amd64 and the
-# linux-image-amd64 metapackage instead.
-installer_replacements = {
-    'DI_REQ_PACKAGES="lilo grub"': 'DI_REQ_PACKAGES="grub-pc grub-efi-amd64"',
-    "linux-image-2.6-amd64": "linux-image-amd64",
-}
 rsvg_patterns = {
     'rsvg --format png --height 480 --width 640 splash.svg splash.png':
     'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
-    'rsvg --format png --height 480 --width 640 "${_TARGET}/splash.svg" "${_TARGET}/splash.png"':
-    'rsvg-convert --format png --height 480 --width 640 "${_TARGET}/splash.svg" -o "${_TARGET}/splash.png"',
+    'rsvg --format png --height 480 --width 640 "\${_TARGET}/splash.svg" "\${_TARGET}/splash.png"':
+    'rsvg-convert --format png --height 480 --width 640 "\${_TARGET}/splash.svg" -o "\${_TARGET}/splash.png"',
 }
+
 contents_changed = 0
 rsvg_changed = 0
-installer_changed = 0
-for root in roots:
-    if not root.exists():
+grub_refs_changed = 0
+kernel_refs_changed = 0
+
+for path in sorted(paths):
+    try:
+        if not path.is_file():
+            continue
+        text = path.read_text()
+    except (UnicodeDecodeError, OSError):
         continue
-    for p in root.rglob("*"):
-        if not p.is_file():
-            continue
+
+    original = text
+    for before in contents_patterns:
+        if before in text:
+            text = text.replace(before, before.replace("/Contents-", "/main/Contents-"))
+    if text != original:
+        contents_changed += 1
+
+    original = text
+    for before, after in rsvg_patterns.items():
+        text = text.replace(before, after)
+    if text != original:
+        rsvg_changed += 1
+
+    text, grub_count = re.subn(
+        r'(?m)(DI_REQ_PACKAGES\s*=\s*["\'])lilo\s+grub(["\'])',
+        r'\1grub-pc grub-efi-amd64\2',
+        text,
+    )
+    if grub_count == 0:
+        text, grub_count = re.subn(r'\blilo\s+grub\b', 'grub-pc grub-efi-amd64', text)
+    grub_refs_changed += grub_count
+
+    text, kernel_count = re.subn(r'\blinux-image-2\.6-amd64\b', 'linux-image-amd64', text)
+    kernel_refs_changed += kernel_count
+
+    if text != original:
         try:
-            s = p.read_text()
-        except (UnicodeDecodeError, OSError):
-            continue
-        original = s
-        for pattern in contents_patterns:
-            s = s.replace(pattern, pattern.replace("/Contents-", "/main/Contents-"))
-        if s != original:
-            contents_changed += 1
-        for before, after in rsvg_patterns.items():
-            if before in s:
-                s = s.replace(before, after)
-                rsvg_changed += 1
-        for before, after in installer_replacements.items():
-            if before in s:
-                s = s.replace(before, after)
-                installer_changed += 1
-        if s != original:
-            p.write_text(s)
+            path.write_text(text)
+        except OSError as exc:
+            raise SystemExit(f"Could not patch live-build file {path}: {exc}")
+
 if contents_changed == 0:
     raise SystemExit("Could not locate live-build Contents URL implementation; refusing to continue")
 if rsvg_changed == 0:
     raise SystemExit("Could not patch legacy rsvg invocation in live-build; refusing to continue")
-if installer_changed == 0:
-    raise SystemExit("Could not find legacy Debian Installer package names in live-build; refusing to continue")
-print(f"Patched {contents_changed} Contents URL file(s), {rsvg_changed} legacy rsvg command(s), and {installer_changed} obsolete installer package reference(s)")
-PY
+if grub_refs_changed == 0:
+    raise SystemExit("Could not locate obsolete lilo/grub installer package reference; refusing to continue")
+if kernel_refs_changed == 0:
+    raise SystemExit("Could not locate obsolete 2.6 installer kernel package reference; refusing to continue")
 
+print(
+    f"Patched {contents_changed} Contents URL file(s), "
+    f"{rsvg_changed} legacy rsvg command(s), "
+    f"{grub_refs_changed} obsolete lilo/grub reference(s), and "
+    f"{kernel_refs_changed} obsolete 2.6 kernel reference(s)"
+)
+PY
 
 lb clean --purge || true
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
