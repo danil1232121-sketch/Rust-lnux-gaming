@@ -37,7 +37,10 @@ jobs:
       - name: Verify ISO boot structure
         run: bash ./scripts/check-iso.sh dist/RustLinux-E625-amd64.iso
 
-      - name: Verify internal-disk installer boot kit\n        run: bash ./scripts/check-hdd-installer.sh dist/boot-from-hdd\n\n      - name: Verify installed packages and Rust utility inside ISO
+      - name: Verify internal-disk installer boot kit
+        run: bash ./scripts/check-hdd-installer.sh dist/boot-from-hdd
+
+      - name: Verify installed packages and Rust utility inside ISO
         run: bash ./scripts/check-rootfs.sh dist/RustLinux-E625-amd64.iso
 
       - name: Verify ISO and checksum
@@ -54,7 +57,8 @@ jobs:
           path: |
             dist/RustLinux-E625-amd64.iso
             dist/RustLinux-E625-amd64.zip
-            dist/SHA256SUMS.txt\n            dist/boot-from-hdd/
+            dist/SHA256SUMS.txt
+            dist/boot-from-hdd/
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
