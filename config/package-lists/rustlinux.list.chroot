@@ -45,3 +45,8 @@ librsvg2-bin
 syslinux-utils
 isolinux
 debian-installer-launcher
+dosbox
+scummvm
+wine
+wine64
+winetricks
