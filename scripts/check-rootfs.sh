@@ -52,7 +52,13 @@ for package in "${required[@]}"; do
 done
 
 printf '%s\n' '=== RustLinux diagnostic utility ==='
-FILES="$(unsquashfs -ll "$ROOTFS" 2>/dev/null)" || fail 'Could not list extracted live filesystem contents.'
-printf '%s\n' "$FILES" | grep -Fq 'usr/local/bin/rustlinux-info' || fail 'rustlinux-info executable is missing from the ISO.'
+# Write the complete listing to disk before searching it. Piping this large
+# output directly into grep -q can close the pipe early; with pipefail that
+# makes printf fail with SIGPIPE even when the file is present.
+unsquashfs -ll "$ROOTFS" > "$tmp/files.list" 2> "$tmp/unsquashfs-list.log" || {
+  cat "$tmp/unsquashfs-list.log" >&2
+  fail 'Could not list extracted live filesystem contents.'
+}
+grep -Fq 'usr/local/bin/rustlinux-info' "$tmp/files.list" || fail 'rustlinux-info executable is missing from the ISO.'
 printf '%s\n' 'OK: /usr/local/bin/rustlinux-info'
 printf '%s\n' 'Live filesystem checks passed.'
