@@ -36,4 +36,22 @@ find_iso_path filesystem.squashfs
 find_iso_path vmlinuz
 find_iso_path initrd.img
 
-printf '%s\n' 'ISO structural checks passed.'
+find_iso_exact_path() {
+  local expected="$1" parent name output
+  parent="${expected%/*}"
+  name="${expected##*/}"
+  output="$(xorriso -indev "$ISO" -find "$parent" -name "$name" -exec lsdl 2>&1)" || {
+    printf '%s\n' "$output" >&2
+    fail "Could not inspect ISO for $expected."
+  }
+  printf '%s\n' "$output"
+  printf '%s\n' "$output" | grep -Fq "$expected" || fail "Required Debian installer file is missing: $expected"
+}
+
+printf '%s\n' '=== Debian Live Installer ==='
+find_iso_exact_path /install/vmlinuz
+find_iso_exact_path /install/initrd.gz
+find_iso_exact_path /install/gtk/vmlinuz
+find_iso_exact_path /install/gtk/initrd.gz
+
+printf '%s\n' 'ISO structural and installer checks passed.'

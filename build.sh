@@ -70,7 +70,7 @@ PY
 
 
 lb clean --purge || true
-lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer false --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
+lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
 
 # Run live-build in explicit phases so the compatibility command exists in the
 # target chroot before binary generation.
@@ -124,7 +124,24 @@ chroot "$ROOT/chroot" /bin/sh -ec '
 lb binary
 ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
-mkdir -p "$ROOT/dist"
+mkdir -p "$ROOT/dist/boot-from-hdd"
 cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
-(cd "$ROOT/dist" && sha256sum RustLinux-E625-amd64.iso > SHA256SUMS.txt && zip -9 -j RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt)
+HD_MEDIA_URL="https://deb.debian.org/debian/dists/trixie/main/installer-amd64/current/images/hd-media"
+curl -fL --retry 3 --connect-timeout 20 --max-time 300 "$HD_MEDIA_URL/vmlinuz" -o "$ROOT/dist/boot-from-hdd/vmlinuz" || fail 'Could not download Debian hd-media kernel.'
+curl -fL --retry 3 --connect-timeout 20 --max-time 300 "$HD_MEDIA_URL/initrd.gz" -o "$ROOT/dist/boot-from-hdd/initrd.gz" || fail 'Could not download Debian hd-media initrd.'
+[[ -s "$ROOT/dist/boot-from-hdd/vmlinuz" ]] || fail 'hd-media kernel is empty.'
+[[ -s "$ROOT/dist/boot-from-hdd/initrd.gz" ]] || fail 'hd-media initrd is empty.'
+gzip -t "$ROOT/dist/boot-from-hdd/initrd.gz" || fail 'hd-media initrd is not a valid gzip archive.'
+cat > "$ROOT/dist/boot-from-hdd/grub.cfg" <<'GRUBCFG'
+menuentry 'Install RustLinux E625 from internal disk (no USB)' {
+    search --no-floppy --file --set=root /RustLinux-E625-amd64.iso
+    linux /boot-from-hdd/vmlinuz
+    initrd /boot-from-hdd/initrd.gz
+}
+GRUBCFG
+(
+  cd "$ROOT/dist"
+  sha256sum RustLinux-E625-amd64.iso boot-from-hdd/vmlinuz boot-from-hdd/initrd.gz > SHA256SUMS.txt
+  zip -9 -r RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt boot-from-hdd
+)
 printf 'SUCCESS: %s\n' "$ROOT/dist/RustLinux-E625-amd64.zip"

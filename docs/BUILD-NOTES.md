@@ -6,9 +6,9 @@
 - Memory target: 4 GB; ZRAM is configured as compressed swap.
 - Gaming: DOSBox, ScummVM, Wine and Winetricks; no guarantee every title works.
 - Build prerequisites: Debian/Ubuntu amd64, root access, internet, and at least
-  20 GB free disk space.
+  25 GB free disk space.
 
-The ISO must be boot-tested in QEMU and then on the actual laptop in Live mode.
+The ISO includes Debian Installer in live mode and must be checked for installer files, then boot-tested in QEMU and on the actual laptop. No-USB HDD boot uses Debian hd-media kernel/initrd and an existing GRUB2 installation; LiberNT's native boot path remains unverified.
 Verify Wi-Fi, graphics, audio, suspend and battery behavior. Do not repartition
 or install until a backup exists and the installation target is explicitly chosen.
 
