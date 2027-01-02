@@ -32,6 +32,13 @@ contents_patterns = (
     "/dists/${LB_PARENT_DISTRIBUTION}/Contents-",
     "/dists/${LB_DISTRIBUTION}/Contents-",
 )
+# Older Ubuntu live-build releases still contain Debian 2.6-era installer
+# package names. Debian 13 provides grub-pc / grub-efi-amd64 and the
+# linux-image-amd64 metapackage instead.
+installer_replacements = {
+    'DI_REQ_PACKAGES="lilo grub"': 'DI_REQ_PACKAGES="grub-pc grub-efi-amd64"',
+    "linux-image-2.6-amd64": "linux-image-amd64",
+}
 rsvg_patterns = {
     'rsvg --format png --height 480 --width 640 splash.svg splash.png':
     'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
@@ -40,6 +47,7 @@ rsvg_patterns = {
 }
 contents_changed = 0
 rsvg_changed = 0
+installer_changed = 0
 for root in roots:
     if not root.exists():
         continue
@@ -59,13 +67,19 @@ for root in roots:
             if before in s:
                 s = s.replace(before, after)
                 rsvg_changed += 1
+        for before, after in installer_replacements.items():
+            if before in s:
+                s = s.replace(before, after)
+                installer_changed += 1
         if s != original:
             p.write_text(s)
 if contents_changed == 0:
     raise SystemExit("Could not locate live-build Contents URL implementation; refusing to continue")
 if rsvg_changed == 0:
     raise SystemExit("Could not patch legacy rsvg invocation in live-build; refusing to continue")
-print(f"Patched {contents_changed} Contents URL file(s) and {rsvg_changed} legacy rsvg command(s)")
+if installer_changed == 0:
+    raise SystemExit("Could not find legacy Debian Installer package names in live-build; refusing to continue")
+print(f"Patched {contents_changed} Contents URL file(s), {rsvg_changed} legacy rsvg command(s), and {installer_changed} obsolete installer package reference(s)")
 PY
 
 

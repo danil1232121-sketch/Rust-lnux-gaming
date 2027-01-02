@@ -48,6 +48,7 @@ DOSBox и ScummVM подходят для классических игр. Wine 
 ## Статус
 
 - [x] Сборка ISO и проверка контрольной суммы (GitHub Actions run #87).
-- [x] Включён Debian Live Installer и GRUB2 loopback-комплект для внутреннего диска; CI-проверка выполняется в run #89.
+- [x] Включён GRUB2 loopback-запуск Live ISO с внутреннего диска и Debian Installer Launcher.
+- [ ] Проверка новой конфигурации Debian Installer в GitHub Actions run #92.
 - [ ] Проверка установки/загрузки в QEMU.
 - [ ] Тестирование на реальном eMachines E625 и LiberNT.
