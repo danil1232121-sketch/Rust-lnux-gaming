@@ -124,7 +124,7 @@ if ! curl -fL --retry 3 --retry-delay 2 \
   rm -rf "$DEBIAN_CD_TMP"
   fail 'Could not download official Debian Trixie installer metadata.'
 fi
-if ! printf '%s  %s\\n' "$DEBIAN_CD_SHA256" "$DEBIAN_CD_DEB" | sha256sum --check --status; then
+if ! printf '%s  %s\n' "$DEBIAN_CD_SHA256" "$DEBIAN_CD_DEB" | sha256sum --check --status; then
   rm -rf "$DEBIAN_CD_TMP"
   fail 'Debian installer metadata checksum verification failed.'
 fi
@@ -138,14 +138,14 @@ DEBIAN_CD_TARGET="/usr/share/live/build/data/debian-cd/trixie"
   rm -rf "$DEBIAN_CD_TMP"
   fail 'Official Debian package is missing the Trixie amd64 installer include list.'
 }
-install -d "$(dirname "$DEBIAN_CD_TARGET")"
-cp -a "$DEBIAN_CD_SOURCE" "$DEBIAN_CD_TARGET"
+install -d "$DEBIAN_CD_TARGET"
+cp -a "$DEBIAN_CD_SOURCE/." "$DEBIAN_CD_TARGET/"
 [[ -s "$DEBIAN_CD_TARGET/amd64_netinst_udeb_include" ]] || {
   rm -rf "$DEBIAN_CD_TMP"
   fail 'Could not install Trixie installer metadata for live-build.'
 }
 rm -rf "$DEBIAN_CD_TMP"
-printf 'Prepared verified Debian Trixie installer metadata for live-build.\\n'
+printf 'Prepared verified Debian Trixie installer metadata for live-build.\n'
 
 lb clean --purge || true
 lb config --mode debian --distribution trixie --security false --initsystem systemd --architectures amd64 --binary-images iso-hybrid --bootloader syslinux --archive-areas 'main contrib non-free non-free-firmware' --debian-installer live --debian-installer-gui true --bootappend-live 'boot=live components username=user hostname=rustlinux quiet' --iso-application 'RustLinux E625' --iso-volume 'RUSTLINUX_E625' --apt-recommends false
