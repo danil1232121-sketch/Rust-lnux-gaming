@@ -24,6 +24,7 @@ unsquashfs -cat "$ROOTFS" /var/lib/dpkg/status > "$tmp/status" || fail 'Could no
 
 required=(
   live-boot
+  debian-installer-launcher
   lxde-core
   lightdm
   network-manager

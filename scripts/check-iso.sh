@@ -49,6 +49,8 @@ find_iso_exact_path() {
 }
 
 printf '%s\n' '=== Debian Live Installer ==='
+find_iso_exact_path /live/vmlinuz
+find_iso_exact_path /live/initrd.img
 find_iso_exact_path /install/vmlinuz
 find_iso_exact_path /install/initrd.gz
 find_iso_exact_path /install/gtk/vmlinuz

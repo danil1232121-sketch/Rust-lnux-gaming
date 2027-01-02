@@ -126,22 +126,22 @@ ISO="$(find "$ROOT" -maxdepth 1 -type f -name '*.iso' -print -quit)"
 [[ -n "$ISO" ]] || fail 'live-build completed but did not produce an ISO.'
 mkdir -p "$ROOT/dist/boot-from-hdd"
 cp "$ISO" "$ROOT/dist/RustLinux-E625-amd64.iso"
-HD_MEDIA_URL="https://deb.debian.org/debian/dists/trixie/main/installer-amd64/current/images/hd-media"
-curl -fL --retry 3 --connect-timeout 20 --max-time 300 "$HD_MEDIA_URL/vmlinuz" -o "$ROOT/dist/boot-from-hdd/vmlinuz" || fail 'Could not download Debian hd-media kernel.'
-curl -fL --retry 3 --connect-timeout 20 --max-time 300 "$HD_MEDIA_URL/initrd.gz" -o "$ROOT/dist/boot-from-hdd/initrd.gz" || fail 'Could not download Debian hd-media initrd.'
-[[ -s "$ROOT/dist/boot-from-hdd/vmlinuz" ]] || fail 'hd-media kernel is empty.'
-[[ -s "$ROOT/dist/boot-from-hdd/initrd.gz" ]] || fail 'hd-media initrd is empty.'
-gzip -t "$ROOT/dist/boot-from-hdd/initrd.gz" || fail 'hd-media initrd is not a valid gzip archive.'
+
+# GRUB2 boots the Live ISO itself from the internal disk. findiso= tells
+# live-boot where to locate the ISO and mount its live filesystem.
 cat > "$ROOT/dist/boot-from-hdd/grub.cfg" <<'GRUBCFG'
-menuentry 'Install RustLinux E625 from internal disk (no USB)' {
+menuentry 'Start RustLinux E625 Live from internal disk (no USB)' {
     search --no-floppy --file --set=root /RustLinux-E625-amd64.iso
-    linux /boot-from-hdd/vmlinuz
-    initrd /boot-from-hdd/initrd.gz
+    loopback loop /RustLinux-E625-amd64.iso
+    linux (loop)/live/vmlinuz boot=live components findiso=/RustLinux-E625-amd64.iso username=user hostname=rustlinux quiet
+    initrd (loop)/live/initrd.img
 }
 GRUBCFG
+
+[[ -s "$ROOT/dist/boot-from-hdd/grub.cfg" ]] || fail 'Could not create GRUB2 internal-disk entry.'
 (
   cd "$ROOT/dist"
-  sha256sum RustLinux-E625-amd64.iso boot-from-hdd/vmlinuz boot-from-hdd/initrd.gz > SHA256SUMS.txt
+  sha256sum RustLinux-E625-amd64.iso > SHA256SUMS.txt
   zip -9 -r RustLinux-E625-amd64.zip RustLinux-E625-amd64.iso SHA256SUMS.txt boot-from-hdd
 )
 printf 'SUCCESS: %s\n' "$ROOT/dist/RustLinux-E625-amd64.zip"

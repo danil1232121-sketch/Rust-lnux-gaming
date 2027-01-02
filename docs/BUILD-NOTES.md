@@ -4,9 +4,10 @@
 - Desktop: LXDE / Openbox / LightDM.
 - Kernel: Debian kernel and firmware packages.
 - Memory target: 4 GB; ZRAM is configured as compressed swap.
+- Installer: debian-installer-launcher is included to start the embedded live installer from the desktop.
+- No-USB startup: GRUB2 loopback loads the Live ISO from a preserved internal-disk partition, passing findiso= to live-boot.
 - Gaming: DOSBox, ScummVM, Wine and Winetricks; no guarantee every title works.
-- Build prerequisites: Debian/Ubuntu amd64, root access, internet, and at least 25 GB free disk space.
 
-The ISO must contain the Debian live installer files and boot-test in QEMU before a hardware install is recommended.
-No-USB HDD boot uses Debian hd-media kernel/initrd plus an existing GRUB2 installation. The source partition containing the ISO must remain available to the installer.
+The ISO must contain the Live kernel/initrd and embedded Debian Installer files, and must be boot-tested in QEMU before a hardware install is recommended.
+The source partition containing the ISO must remain available during startup and installation.
 LiberNT's native boot path is not documented for third-party Linux kernels and remains unverified.

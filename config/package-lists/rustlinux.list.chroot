@@ -44,3 +44,4 @@ zram-tools
 librsvg2-bin
 syslinux-utils
 isolinux
+debian-installer-launcher
